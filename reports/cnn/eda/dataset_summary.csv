@@ -1,0 +1,7 @@
+Split,Class,Images
+train,Cat,8749
+train,Dog,8749
+val,Cat,1874
+val,Dog,1874
+test,Cat,1876
+test,Dog,1876

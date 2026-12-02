@@ -556,20 +556,21 @@ def fig_to_bytes(fig):
 def show_eda():
     st.subheader("Exploratory Data Analysis")
 
-    if not DATA_DIR.is_dir():
-        st.warning(f"Dataset not found: {DATA_DIR}")
+    eda_dir = CNN_REPORTS / "eda"
+    summary = get_csv(eda_dir / "dataset_summary.csv")
+
+    if summary is None or summary.empty:
+        st.warning("EDA report not found.")
         return
 
-    modified_time = get_dataset_modified_time()
-
-    summary, samples = load_eda_data(
-        str(DATA_DIR),
-        modified_time,
-    )
-
-    if summary.empty:
-        st.warning("No processed images found.")
-        return
+    samples = {
+        cls: [
+            str(p) for p in sorted(
+                (eda_dir / "samples" / cls).glob("*.jpg")
+            )
+        ]
+        for cls in ("Cat", "Dog")
+    }
 
     total = int(summary["Images"].sum())
 
@@ -604,18 +605,16 @@ def show_eda():
         show_sample_images(samples)
 
     elif chart in ("Image Dimensions", "Aspect Ratio"):
-        dimensions = load_image_dimensions(
-            str(DATA_DIR),
-            modified_time,
+        dimensions = get_csv(
+            eda_dir / "image_dimensions.csv"
         )
 
-        if dimensions.empty:
-            st.warning("Image dimensions could not be loaded.")
+        if dimensions is None or dimensions.empty:
+            st.warning("Image dimensions report not found.")
             return
 
         if chart == "Image Dimensions":
             show_dimensions(dimensions)
-
         else:
             show_aspect_ratio(dimensions)
 
