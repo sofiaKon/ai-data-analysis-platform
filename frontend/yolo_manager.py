@@ -1,3 +1,4 @@
+
 import atexit
 import os
 import subprocess
@@ -12,10 +13,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 
 EXTERNAL_API = os.getenv("YOLO_API_URL", "").strip()
-
-API_URL = (
-    EXTERNAL_API or "http://127.0.0.1:8001"
-).rstrip("/")
+API_URL = (EXTERNAL_API or "http://127.0.0.1:8001").rstrip("/")
 
 PROCESS = None
 LOCK = RLock()
@@ -27,16 +25,17 @@ def check_service():
             f"{API_URL}/health",
             timeout=2
         )
+
         response.raise_for_status()
         data = response.json()
 
         if data.get("service") == "YOLO Inspection":
             return data
 
-        return None
-
     except (requests.RequestException, ValueError):
-        return None
+        pass
+
+    return None
 
 
 def start_service():
@@ -54,41 +53,38 @@ def start_service():
             )
 
         if PROCESS is None or PROCESS.poll() is not None:
-            log_path = ROOT / "reports" / "yolo" / "service.log"
-            log_path.parent.mkdir(
-                parents=True,
-                exist_ok=True
+            env = os.environ.copy()
+
+            env["PYTHONUNBUFFERED"] = "1"
+            env["OMP_NUM_THREADS"] = "1"
+            env["MKL_NUM_THREADS"] = "1"
+            env["OPENBLAS_NUM_THREADS"] = "1"
+
+            PROCESS = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "uvicorn",
+                    "backend.ml.yolo.service:app",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "8001",
+                ],
+                cwd=str(ROOT),
+                env=env,
             )
 
-            with log_path.open("a", encoding="utf-8") as log:
-                PROCESS = subprocess.Popen(
-                    [
-                        sys.executable,
-                        "-m",
-                        "uvicorn",
-                        "backend.ml.yolo.service:app",
-                        "--host",
-                        "127.0.0.1",
-                        "--port",
-                        "8001",
-                    ],
-                    cwd=str(ROOT),
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    creationflags=getattr(
-                        subprocess,
-                        "CREATE_NO_WINDOW",
-                        0
-                    )
-                )
-
-        deadline = time.monotonic() + 60
+        deadline = time.monotonic() + 120
 
         while time.monotonic() < deadline:
-            if PROCESS.poll() is not None:
+            exit_code = PROCESS.poll()
+
+            if exit_code is not None:
                 raise RuntimeError(
-                    "YOLO service failed to start. "
-                    "Check reports/yolo/service.log."
+                    f"YOLO service failed to start. "
+                    f"Exit code: {exit_code}. "
+                    "Check application logs."
                 )
 
             health = check_service()
