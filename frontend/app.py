@@ -1,14 +1,19 @@
 
-from frontend.backend_manager import start_service
-import streamlit as st
 import sys
 import importlib
 from pathlib import Path
+
+import streamlit as st
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
+start_service = importlib.import_module(
+    "frontend.backend_manager"
+).start_service
 
 
 st.set_page_config(
