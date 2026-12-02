@@ -1,0 +1,7 @@
+Model,Best CV F1,Best Parameters
+KNN,0.7480065875336599,"{""n_neighbors"": 12, ""weights"": ""distance"", ""p"": 1}"
+Logistic Regression,0.7307759812050857,"{""C"": 0.14445251022763064, ""penalty"": ""l2""}"
+Naive Bayes,0.7237863801107338,"{""var_smoothing"": 1.767016940294792e-09}"
+Decision Tree,0.7607078069629936,"{""criterion"": ""entropy"", ""max_depth"": 10, ""min_samples_split"": 20, ""min_samples_leaf"": 2}"
+Random Forest,0.7824153798956948,"{""n_estimators"": 350, ""max_depth"": 8, ""min_samples_split"": 2, ""min_samples_leaf"": 1, ""max_features"": ""sqrt""}"
+XGBoost,0.7898979031310969,"{""n_estimators"": 150, ""max_depth"": 6, ""learning_rate"": 0.17372195819461622, ""subsample"": 0.9475906890068679, ""colsample_bytree"": 0.781914263915073, ""min_child_weight"": 6, ""gamma"": 0.42265483271932097}"

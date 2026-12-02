@@ -1,0 +1,2 @@
+test_loss,test_accuracy,best_epoch,best_val_accuracy
+0.03695529857575312,0.9866737739872068,3,0.9850586979722519

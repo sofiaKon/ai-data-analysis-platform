@@ -1,0 +1,8 @@
+Task,Image,0.15,0.25,0.5,0.75
+General Detection,bus.jpg,6,6,4,4
+Structural Inspection,crack_large.jpg,1,1,1,1
+Structural Inspection,crack_multiple.jpg,9,3,1,0
+Structural Inspection,crack_thin.jpg,3,3,1,0
+Structural Inspection,no_defects.jpg,0,0,0,0
+Structural Inspection,road_damage.jpg,2,0,0,0
+Structural Inspection,surface_stains.jpg,2,1,0,0

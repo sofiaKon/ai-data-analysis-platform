@@ -1,0 +1,40 @@
+# Virtual environments
+.venv/
+venv/
+term_project_env/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+*_backup.zip
+
+# Training datasets
+data/cnn/
+data/mnist/
+data/titanic/
+data/yolo/*
+!data/yolo/samples/
+
+# Generated files
+runs/logs/
+.streamlit/secrets.toml
+.ipynb_checkpoints/
+rag_current_code.txt
+*.sqlite3
+*.db

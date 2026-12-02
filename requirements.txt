@@ -1,0 +1,66 @@
+
+# Backend
+fastapi
+uvicorn[standard]
+pydantic
+python-multipart
+python-dotenv
+requests
+httpx
+
+# Database
+psycopg[binary]
+psycopg-pool
+supabase
+pgvector
+sqlalchemy
+
+# AI Agent
+google-genai
+google-api-python-client
+
+# Frontend
+streamlit
+streamlit-drawable-canvas==0.9.3
+
+# Data Analysis
+numpy
+pandas
+scipy
+matplotlib
+seaborn
+plotly
+openpyxl
+
+# Machine Learning
+scikit-learn
+imbalanced-learn
+xgboost
+optuna
+joblib
+tqdm
+
+# Computer Vision
+Pillow
+opencv-python
+ultralytics
+
+# RAG
+langchain
+langchain-core
+langchain-community
+langchain-text-splitters
+langchain-google-genai
+langchain-postgres
+sentence-transformers
+transformers
+rank-bm25
+pypdf
+PyMuPDF
+python-docx
+beautifulsoup4
+tiktoken
+
+torch
+torchvision
+altair

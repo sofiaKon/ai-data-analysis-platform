@@ -1,0 +1,7 @@
+Image,Width,Height,Tiles,Fast_Detections,Detailed_Detections,Fast_ms,Detailed_ms,Time_Ratio,Fast_Mean_Confidence,Detailed_Mean_Confidence
+crack_large.jpg,1920,1280,12,1,3,108.99,1359.39,12.47,0.9217,0.7663
+crack_thin.jpg,800,600,2,2,2,116.03,206.93,1.78,0.4847,0.5639
+crack_multiple.jpg,2048,1536,12,2,22,181.43,1358.89,7.49,0.4931,0.709
+road_damage.jpg,1600,1200,9,0,6,80.35,1113.38,13.86,,0.4497
+no_defects.jpg,2048,1365,12,0,0,73.59,1014.35,13.78,,
+surface_stains.jpg,2048,1537,12,0,5,94.53,1082.49,11.45,,0.4081

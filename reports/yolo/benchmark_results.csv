@@ -1,0 +1,5 @@
+Task,Engine,Model,Size_MB,Load_ms,Cold_ms,Mean_ms,Median_ms,P95_ms,FPS,RAM_MB,Additional_RAM_MB,Objects,Runs,Speedup
+General Detection,PyTorch,yolov8n.pt,6.25,105.2,2868.37,67.09,66.71,69.97,14.9,375.73,356.73,6,20,1.0
+General Detection,ONNX,yolov8n.onnx,12.23,2.23,2613.54,84.74,81.86,100.95,11.8,405.2,386.12,5,20,0.792
+Structural Inspection,PyTorch,structural_defects.pt,5.96,37.94,2088.5,75.08,75.33,83.5,13.32,373.11,354.04,3,20,1.0
+Structural Inspection,ONNX,structural_defects.onnx,11.67,2.86,2329.54,105.48,103.25,120.43,9.48,404.81,385.8,1,20,0.712

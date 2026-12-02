@@ -1,0 +1,2 @@
+models/mnist/tuned/knn.joblib filter=lfs diff=lfs merge=lfs -text
+models/mnist/tuned/random_forest.joblib filter=lfs diff=lfs merge=lfs -text
