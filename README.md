@@ -23,25 +23,27 @@ A university term project integrating machine learning, computer vision, generat
 ★ MNIST is an additional self-directed project beyond the core assignment.
 
 ## Architecture
-
 ```mermaid
 flowchart TD
-    S[Streamlit :8501] --> B["FastAPI :8000<br/>AI Agent<br/>YouTube Integration<br/>Titanic"]
-    S --> V["FastAPI :8001<br/>YOLO Object Detection<br/>RAG Document Q&A"]
-    S --> M[MNIST local inference]
-    S --> C[CNN local inference]
-    B --> A[AI Agent and queue worker]
-    V --> R[RAG pipeline]
-    A --> U[YouTube Data API]
-    A --> G[Gemini API]
-    R --> G
-    A --> D[(Supabase PostgreSQL)]
-    R --> D
-    B --> F[Model and report assets]
-    V --> F
-    M --> F
-    C --> F
+    S["Streamlit :8501"] --> A["FastAPI :8000"]
+    S --> B["FastAPI :8001"]
+
+    A --> C["AI Agent"]
+    A --> D["YouTube Integration"]
+    A --> E["Titanic"]
+
+    B --> F["YOLO Object Detection"]
+    B --> G["RAG Document Q&A"]
+
+    C --> H["Queue Worker"]
+    D --> I["YouTube Data API"]
+    D --> J[("Supabase PostgreSQL")]
+    H --> J
+    H --> K["Gemini API"]
+    G --> K
+    G --> J
 ```
+
 
 The local launcher starts the primary FastAPI service, waits for its health check and starts Streamlit. The second FastAPI service starts on demand when YOLO or RAG is opened. Streamlit imports the selected module on demand. RAG renders only the selected internal view, caches document metadata and statistics for 120 seconds, and invalidates metadata after document changes. Embedding and generation dependencies are loaded lazily. The two APIs separate comment processing and classical ML from computer vision and document retrieval; they run as separate processes.
 
