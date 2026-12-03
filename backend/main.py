@@ -16,7 +16,6 @@ from backend.storage import (
     get_comment, get_comments, init_db, queue_comment, queue_pending, save_comment,
 )
 from backend.youtube_service import extract_video_id, fetch_comments
-from backend.rag.service import router as rag_router
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -36,8 +35,7 @@ async def lifespan(app: FastAPI):
         worker.stop()
 
 
-app = FastAPI(title='AI & Data Analysis Term Project', lifespan=lifespan)
-app.include_router(rag_router)
+app = FastAPI(title='AI Agent & Machine Learning API', lifespan=lifespan, openapi_tags=[{'name': name} for name in ['System', 'AI Agent', 'YouTube Integration', 'Titanic']])
 
 
 class YouTubeImportRequest(BaseModel):
@@ -53,17 +51,17 @@ class QueueRequest(BaseModel):
     limit: int = Field(default=20, ge=1, le=100)
 
 
-@app.get('/')
+@app.get('/', tags=['System'])
 def home():
     return {'status': 'success', 'message': 'FastAPI backend is running'}
 
 
-@app.get('/health')
+@app.get('/health', tags=['System'])
 def health():
     return {'status': 'ok', 'worker_running': bool(worker.thread and worker.thread.is_alive())}
 
 
-@app.post('/webhook/comment', status_code=status.HTTP_202_ACCEPTED)
+@app.post('/webhook/comment', status_code=status.HTTP_202_ACCEPTED, tags=['AI Agent'])
 def receive_comment(comment: CommentRequest):
     try:
         save_comment(comment)
@@ -74,7 +72,7 @@ def receive_comment(comment: CommentRequest):
     return {'message': 'Comment queued', 'comment_id': comment.comment_id, 'status': 'queued'}
 
 
-@app.post('/ask', status_code=status.HTTP_202_ACCEPTED)
+@app.post('/ask', status_code=status.HTTP_202_ACCEPTED, tags=['AI Agent'])
 def ask_gemini(request: AskRequest):
     content = request.content.strip()
     if not content:
@@ -88,12 +86,12 @@ def ask_gemini(request: AskRequest):
     return {'message': 'Request queued', 'comment_id': comment.comment_id, 'status': 'queued'}
 
 
-@app.get('/comments')
+@app.get('/comments', tags=['AI Agent'])
 def list_comments():
     return get_comments()
 
 
-@app.get('/comments/{comment_id}')
+@app.get('/comments/{comment_id}', tags=['AI Agent'])
 def comment_details(comment_id: str):
     comment = get_comment(comment_id)
     if comment is None:
@@ -101,13 +99,13 @@ def comment_details(comment_id: str):
     return comment
 
 
-@app.post('/comments/queue-pending', status_code=status.HTTP_202_ACCEPTED)
+@app.post('/comments/queue-pending', status_code=status.HTTP_202_ACCEPTED, tags=['AI Agent'])
 def queue_pending_comments(request: QueueRequest):
     ids = queue_pending(request.limit)
     return {'queued': len(ids), 'comment_ids': ids}
 
 
-@app.post('/comments/{comment_id}/generate-reply', status_code=status.HTTP_202_ACCEPTED)
+@app.post('/comments/{comment_id}/generate-reply', status_code=status.HTTP_202_ACCEPTED, tags=['AI Agent'])
 def generate_comment_reply(comment_id: str):
     comment = get_comment(comment_id)
     if comment is None:
@@ -117,7 +115,7 @@ def generate_comment_reply(comment_id: str):
     return {'comment_id': comment_id, 'status': 'queued', 'message': 'Reply queued'}
 
 
-@app.post('/youtube/import')
+@app.post('/youtube/import', tags=['YouTube Integration'])
 def import_youtube_comments(request: YouTubeImportRequest):
     try:
         video_id = extract_video_id(request.video)
@@ -141,7 +139,7 @@ def import_youtube_comments(request: YouTubeImportRequest):
             'imported': imported, 'duplicates': len(fetched) - imported}
 
 
-@app.get('/ml/titanic/models')
+@app.get('/ml/titanic/models', tags=['Titanic'])
 def titanic_models():
     path = ROOT / 'reports' / 'titanic' / 'model_comparison.csv'
     if not path.exists():
@@ -150,7 +148,7 @@ def titanic_models():
     return pd.read_csv(path).to_dict(orient='records')
 
 
-@app.get('/ml/titanic/predictions')
+@app.get('/ml/titanic/predictions', tags=['Titanic'])
 def titanic_predictions():
     path = ROOT / 'reports' / 'titanic' / 'titanic_predictions.csv'
     if not path.exists():

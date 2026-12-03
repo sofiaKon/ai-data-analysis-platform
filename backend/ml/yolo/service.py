@@ -6,11 +6,15 @@ import numpy as np
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from backend.ml.yolo.detector import detect, loaded_models
+from backend.rag.service import router as rag_router
 
 app = FastAPI(
-    title="YOLO Inspection API",
+    title="Computer Vision & RAG API",
+    openapi_tags=[{"name": name} for name in ["System", "YOLO Object Detection", "RAG Document Q&A"]],
     version="1.0.0",
 )
+
+app.include_router(rag_router)
 
 MAX_FILE_SIZE = 20 * 1024 * 1024
 MAX_IMAGE_PIXELS = 20_000_000
@@ -24,11 +28,12 @@ VALID_MODES = {
 START_TIME = time.time()
 
 
-@app.get("/health")
+@app.get("/health", tags=["System"])
 def health():
     return {
         "status": "online",
         "service": "YOLO Inspection",
+        "rag_enabled": True,
         "engine": "PyTorch",
         "device": "CPU",
         "loaded_models": loaded_models(),
@@ -36,7 +41,7 @@ def health():
     }
 
 
-@app.get("/modes")
+@app.get("/modes", tags=["YOLO Object Detection"])
 def modes():
     return {
         "general": {
@@ -54,7 +59,7 @@ def modes():
     }
 
 
-@app.post("/detect")
+@app.post("/detect", tags=["YOLO Object Detection"])
 def detect_image(
     file: UploadFile = File(...),
     mode: str = Form("general"),

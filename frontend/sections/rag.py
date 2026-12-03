@@ -5,7 +5,7 @@ import altair as alt
 import requests
 import streamlit as st
 
-from frontend.backend_manager import API_URL
+from frontend.yolo_manager import API_URL, start_service
 
 
 def api_request(method, path, **kwargs):
@@ -31,9 +31,27 @@ def api_request(method, path, **kwargs):
     return response.json()
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def load_documents():
+    return api_request("GET", "/documents")
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def load_statistics():
+    return api_request("GET", "/statistics")
+
+
 @st.cache_data(ttl=20, show_spinner=False)
-def load_metadata():
-    return api_request("GET", "/statistics"), api_request("GET", "/documents")
+def ensure_service():
+    health = start_service()
+    if not health.get("rag_enabled"):
+        raise RuntimeError("Restart port 8001 with the updated API.")
+    return health
+
+
+def clear_metadata():
+    load_documents.clear()
+    load_statistics.clear()
 
 
 def format_size(size):
@@ -254,7 +272,7 @@ def render_document_manager(documents):
 
         status.empty()
 
-        load_metadata.clear()
+        clear_metadata()
         st.session_state.rag_upload_results = results
         st.session_state.rag_upload_key += 1
 
@@ -326,7 +344,7 @@ def render_document_manager(documents):
                     f"/documents/{selected}"
                 )
 
-                load_metadata.clear()
+                clear_metadata()
                 st.session_state.rag_search_results = []
                 st.session_state.rag_messages = []
                 st.session_state.rag_upload_results = []
@@ -507,57 +525,38 @@ def render_architecture(stats):
 
 def render():
     initialize_state()
-
     st.header("RAG Document Q&A")
-
-    st.caption(
-        "Retrieval-Augmented Generation with LangChain, "
-        "Supabase and Gemini"
-    )
-
-    try:
-        stats, documents = load_metadata()
-
-    except (
-        RuntimeError,
-        requests.RequestException
-    ) as exc:
-        st.error(f"RAG Backend unavailable: {exc}")
-
-        if st.button("Retry Connection"):
-            st.rerun()
-
-        return
-
-    if st.button("Refresh Documents", key="rag_refresh"):
-        load_metadata.clear()
-        st.rerun()
-
-    render_statistics(stats)
-
-    st.divider()
+    st.caption("Retrieval-Augmented Generation with LangChain, Supabase and Gemini")
 
     section = st.segmented_control(
         "RAG Workspace",
-        [
-            "Document Q&A",
-            "Documents",
-            "Hybrid Search",
-            "Architecture"
-        ],
+        ["Document Q&A", "Documents", "Hybrid Search", "Architecture", "Statistics"],
         default="Document Q&A",
         label_visibility="collapsed",
         key="rag_workspace_v2"
-    )
+    ) or "Document Q&A"
 
-    if section in (None, "Document Q&A"):
-        render_chat(documents)
+    if st.button("Refresh Data", key="rag_refresh"):
+        clear_metadata()
+        ensure_service.clear()
 
-    elif section == "Documents":
-        render_document_manager(documents)
-
-    elif section == "Hybrid Search":
-        render_semantic_search(documents)
-
-    elif section == "Architecture":
-        render_architecture(stats)
+    try:
+        ensure_service()
+        if section == "Statistics":
+            render_statistics(load_statistics())
+        elif section == "Architecture":
+            render_architecture({"embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", "embedding_dimension": 384})
+        else:
+            documents = load_documents()
+            if section == "Document Q&A":
+                render_chat(documents)
+            elif section == "Documents":
+                render_document_manager(documents)
+            elif section == "Hybrid Search":
+                render_semantic_search(documents)
+    except (RuntimeError, requests.RequestException, OSError) as exc:
+        st.error(f"RAG Backend unavailable: {exc}")
+        if st.button("Retry Connection", key="rag_retry"):
+            ensure_service.clear()
+            clear_metadata()
+            st.rerun()

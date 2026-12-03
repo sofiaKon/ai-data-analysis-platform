@@ -11,7 +11,6 @@ from backend.rag.vector_store import (
     get_statistics,
     search_documents
 )
-from backend.rag.pipeline import answer_question
 
 
 logger = logging.getLogger(__name__)
@@ -140,6 +139,7 @@ def semantic_search(request: SearchRequest):
 @router.post("/ask")
 def ask_document(request: QuestionRequest):
     try:
+        from backend.rag.pipeline import answer_question
         return answer_question(
             question=request.question,
             top_k=request.top_k,

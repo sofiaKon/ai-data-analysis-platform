@@ -3,10 +3,8 @@ from functools import lru_cache
 import numpy as np
 import re
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
 
 from backend.storage import get_connection
-from backend.rag.document_loader import process_document
 
 
 EMBEDDING_MODEL = (
@@ -17,6 +15,7 @@ EMBEDDING_DIMENSION = 384
 
 @lru_cache(maxsize=1)
 def load_embedding_model():
+    from sentence_transformers import SentenceTransformer
     return SentenceTransformer(
         EMBEDDING_MODEL,
         device="cpu"
@@ -42,6 +41,7 @@ def vector_to_string(vector) -> str:
 
 
 def add_document(filename: str, file_bytes: bytes) -> dict:
+    from backend.rag.document_loader import process_document
     processed = process_document(filename, file_bytes)
 
     with get_connection() as conn:

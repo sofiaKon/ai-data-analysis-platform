@@ -61,11 +61,14 @@ page = st.navigation(pages)
 
 
 try:
-    with st.sidebar:
-        with st.spinner("Connecting to backend..."):
-            backend_health()
+    if page.url_path not in ("agent", "titanic", ""):
+        st.sidebar.caption("Independent workspace")
+    else:
+        with st.sidebar:
+            with st.spinner("Connecting to backend..."):
+                backend_health()
 
-        st.success("Backend Online")
+            st.success("Backend Online")
 
 except (RuntimeError, OSError) as exc:
     st.sidebar.error("Backend Offline")
