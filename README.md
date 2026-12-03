@@ -7,7 +7,7 @@ A university term project integrating machine learning, computer vision, generat
 ## Deployment Status
 
 - **GitHub:** [Source repository](https://github.com/sofiaKon/ai-data-analysis-platform)
-- **Cloud:** Streamlit Community Cloud; frontend deployment confirmed. Full backend and module validation is pending. The final public demo URL will be added after verification.
+- **Live application:** [Open on Streamlit Community Cloud](https://ai-data-analysis-platform-sjveab9qdmmurhtbmdnwxz.streamlit.app/) — deployed; regression testing of the latest API changes is pending.
 
 ## Project Modules
 
@@ -15,35 +15,71 @@ A university term project integrating machine learning, computer vision, generat
 |---|---|---|
 | AI Agent | YouTube comment import, queued processing and automatic English reply generation with model fallback | Gemini, YouTube Data API, FastAPI |
 | Titanic | Exploratory data analysis, preprocessing, model comparison, cross-validation and hyperparameter optimization | scikit-learn, XGBoost, Optuna |
-| MNIST | Handwritten digit recognition, model evaluation and interactive prediction | scikit-learn, NumPy |
+| MNIST ★ | Handwritten digit recognition, model evaluation and interactive prediction | scikit-learn, NumPy |
 | CNN Classification | Cat and dog image classification using transfer learning | PyTorch, ResNet-18 |
 | YOLO Detection | Multiple-object detection, structural defect detection, bounding-box visualization and tiled inference | Ultralytics YOLOv8 Nano, custom defect checkpoint |
 | RAG Document Q&A | Document upload, multilingual embeddings, hybrid retrieval and source-grounded answers | LangChain, Gemini, BM25, pgvector |
+
+★ MNIST is an additional self-directed project beyond the core assignment.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    L[Local: run_project.py] --> B[FastAPI backend]
-    L --> H[Wait for backend health check]
-    B --> H
-    H --> S[Streamlit frontend]
-    C[Streamlit Community Cloud] --> S
-    S --> M[Backend manager]
-    M -->|Check health or start if needed| B
-    S --> V[ML and Computer Vision]
-    V --> T[Titanic and MNIST]
-    V --> CV[CNN and YOLO]
+    S[Streamlit :8501] --> B[FastAPI :8000]
+    S --> V[FastAPI :8001]
+    S --> M[MNIST local inference]
+    S --> C[CNN local inference]
     B --> A[AI Agent and queue worker]
-    B --> R[RAG pipeline]
-    A --> Y[YouTube Data API]
+    B --> T[Titanic API]
+    V --> Y[YOLO detection]
+    V --> R[RAG pipeline]
+    A --> U[YouTube Data API]
     A --> G[Gemini API]
     R --> G
     A --> D[(Supabase PostgreSQL)]
     R --> D
+    T --> F[Model and report assets]
+    M --> F
+    C --> F
+    Y --> F
 ```
 
-Locally, the launcher starts FastAPI, waits for a successful health check, and starts Streamlit. In the cloud, Streamlit is the entry point and the backend manager is intended to start FastAPI when no healthy backend is available. Modules are imported on demand. Both generative AI modules support Gemini model fallback.
+The local launcher starts the primary FastAPI service, waits for its health check and starts Streamlit. The second FastAPI service starts on demand when YOLO or RAG is opened. Streamlit imports the selected module on demand. RAG renders only the selected internal view, caches document metadata and statistics for 120 seconds, and invalidates metadata after document changes. Embedding and generation dependencies are loaded lazily. The two APIs separate comment processing and classical ML from computer vision and document retrieval; they run as separate processes.
+
+## REST API Reference
+
+### AI Agent & Machine Learning API — port 8000
+
+| Group | Method | Endpoint |
+|---|---|---|
+| System | GET | `/` |
+| System | GET | `/health` |
+| AI Agent | POST | `/webhook/comment` |
+| AI Agent | POST | `/ask` |
+| AI Agent | GET | `/comments` |
+| AI Agent | GET | `/comments/{comment_id}` |
+| AI Agent | POST | `/comments/queue-pending` |
+| AI Agent | POST | `/comments/{comment_id}/generate-reply` |
+| YouTube Integration | POST | `/youtube/import` |
+| Titanic | GET | `/ml/titanic/models` |
+| Titanic | GET | `/ml/titanic/predictions` |
+
+### Computer Vision & RAG API — port 8001
+
+| Group | Method | Endpoint |
+|---|---|---|
+| System | GET | `/health` |
+| YOLO Object Detection | GET | `/modes` |
+| YOLO Object Detection | POST | `/detect` |
+| RAG Document Q&A | POST | `/rag/upload` |
+| RAG Document Q&A | GET | `/rag/documents` |
+| RAG Document Q&A | DELETE | `/rag/documents/{document_id}` |
+| RAG Document Q&A | GET | `/rag/statistics` |
+| RAG Document Q&A | POST | `/rag/search` |
+| RAG Document Q&A | POST | `/rag/ask` |
+
+Total: 20 application endpoints (11 + 9), excluding automatically generated documentation routes.
 
 ## Project Structure
 
@@ -64,6 +100,7 @@ term-project/
 ├── frontend/
 │   ├── app.py
 │   ├── backend_manager.py
+│   ├── yolo_manager.py
 │   └── sections/
 ├── data/
 ├── models/
@@ -124,12 +161,14 @@ python run_project.py
 ```
 
 - Streamlit: http://localhost:8501
-- FastAPI: http://127.0.0.1:8000
-- API documentation: http://127.0.0.1:8000/docs
+- Primary API documentation: http://127.0.0.1:8000/docs
+- YOLO & RAG API documentation: http://127.0.0.1:8001/docs (open YOLO or RAG first)
 
 Press `Ctrl+C` to stop the launcher.
 
 ## Cloud Deployment
+
+**Live demo:** [AI & Data Analysis Platform](https://ai-data-analysis-platform-sjveab9qdmmurhtbmdnwxz.streamlit.app/)
 
 Deploy the GitHub repository on [Streamlit Community Cloud](https://share.streamlit.io/) using the following configuration:
 
@@ -140,7 +179,7 @@ Deploy the GitHub repository on [Streamlit Community Cloud](https://share.stream
 | Main file path | `frontend/app.py` |
 | Python | 3.11 |
 
-The platform starts Streamlit directly; do not use `run_project.py` as the cloud entry point. The application adds the repository root to the Python import path. `packages.txt` specifies Linux system dependencies for computer vision.
+The platform starts Streamlit directly; the service managers start the corresponding APIs on demand. Do not use `run_project.py` as the cloud entry point. The application adds the repository root to the Python import path. `packages.txt` specifies Linux system dependencies for computer vision.
 
 In Advanced settings → Secrets, configure root-level TOML values:
 
@@ -173,6 +212,7 @@ The RAG pipeline combines cosine similarity and BM25 using Reciprocal Rank Fusio
 
 - Cloud CPU and memory limits may affect model loading, inference and simultaneous sessions. Full cloud validation is not yet confirmed.
 
+- Structural defect detection missed the main brick-wall damage in a qualitative test; tiled inference introduced additional false positives. Domain-specific fine-tuning, hard negatives and independent validation are future work. This model is not a validated structural safety assessment.
 - Gemini availability and response latency depend on the external API.
 - RAG answers may be incomplete or confuse related concepts despite relevant retrieval.
 - Large training datasets and virtual environments are excluded from Git. Some modules require locally available datasets, trained checkpoints or generated report assets. Obtain or regenerate missing assets before running those modules.
